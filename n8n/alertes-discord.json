@@ -1,0 +1,138 @@
+{
+  "name": "Veille IA frugale: alertes Discord",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d08bca3d-484d-4392-8b09-50f3ba6f8f97",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d67ea599-63e7-4be4-a39f-9e3e81331afa",
+              "name": "titre",
+              "value": "LiteRT v3.0.0 (test)",
+              "type": "string"
+            },
+            {
+              "id": "896b619e-13de-44e6-b3a5-b288889cca26",
+              "name": "lien",
+              "value": "https://github.com/google-ai-edge/LiteRT/releases",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1ed52bc1-a058-4767-b8bf-551789efb801",
+      "name": "Exemple d'élément"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=URGENT: {{ $json.titre }}\n{{ $json.lien }}\nClassé urgent par l'IA, à vérifier avant d'agir.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fa24b26b-95d7-43b0-8f90-4b604f15f771",
+      "name": "Envoyer l'alerte urgente",
+      "webhookId": "1275138d-8ff1-45ec-bf66-06d3e3709815",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "pWKFW0gsWDgwKelm",
+          "name": "Envoyer l'alerte urgente"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=Nouveau brief publié : {{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "35d4482c-67d3-4bf9-a08e-9c798a4a9477",
+      "name": "Annoncer le brief publié",
+      "webhookId": "1e249716-91b2-47ff-9998-457cb747effe",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "pWKFW0gsWDgwKelm",
+          "name": "Envoyer l'alerte urgente"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Exemple d'élément",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exemple d'élément": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l'alerte urgente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer l'alerte urgente": {
+      "main": [
+        [
+          {
+            "node": "Annoncer le brief publié",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "61fee0bb-6d12-428f-abd6-e5bbec29254d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2341c82399cdc93ba23dc7ed77eed46fa88752863e1c940f07eb43f7666c342b"
+  },
+  "nodeGroups": [],
+  "id": "jggkVdT2QBni5OsP",
+  "tags": []
+}
