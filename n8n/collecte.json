@@ -1,0 +1,662 @@
+{
+  "name": "Veille IA frugale : collecte et classement",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e05dac33-4e6f-45c0-9477-441b81acc966",
+      "name": "Lancement manuel",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const flux = [\n  { source: 'GitHub llama.cpp', url: 'https://github.com/ggml-org/llama.cpp/releases.atom' },\n  { source: 'GitHub LiteRT', url: 'https://github.com/google-ai-edge/LiteRT/releases.atom' },\n  { source: 'GitHub ONNX Runtime', url: 'https://github.com/microsoft/onnxruntime/releases.atom' },\n  { source: 'GitHub ExecuTorch', url: 'https://github.com/pytorch/executorch/releases.atom' },\n];\nreturn flux.map(f => ({ json: f }));"
+      },
+      "id": "b2ecf355-5d3d-473b-8f7e-f7d7532c29ba",
+      "name": "Liste des flux GitHub",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "id": "36a7d3af-b757-4520-8ef6-f5b86b3b30a2",
+      "name": "Lire les releases GitHub",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const depots = {\n  'ggml-org/llama.cpp': 'GitHub llama.cpp',\n  'google-ai-edge/LiteRT': 'GitHub LiteRT',\n  'microsoft/onnxruntime': 'GitHub ONNX Runtime',\n  'pytorch/executorch': 'GitHub ExecuTorch',\n};\nconst elements = $input.all().map(i => {\n  const r = i.json;\n  const depot = (r.link || '').match(/github\\.com\\/([^/]+\\/[^/]+)\\//);\n  const source = depot ? (depots[depot[1]] || depot[1]) : 'GitHub';\n  const nomCourt = source.replace('GitHub ', '');\n  return {\n    source,\n    type: 'release',\n    titre: `${nomCourt} ${r.title}`,\n    lien: r.link,\n    date: (r.isoDate || '').slice(0, 10),\n    resume: (r.contentSnippet || '').replace(/\\s+/g, ' ').slice(0, 400),\n  };\n});\n\n// llama.cpp publie un build à chaque commit : on ne garde que le plus récent\nconst llama = elements.filter(e => e.source === 'GitHub llama.cpp').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1);\nconst autres = elements.filter(e => e.source !== 'GitHub llama.cpp');\nreturn [...llama, ...autres].map(e => ({ json: e }));"
+      },
+      "id": "6aff093a-a7a2-45a6-af52-334655c81121",
+      "name": "Normaliser GitHub",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://export.arxiv.org/api/query?search_query=abs:%22on-device%22+AND+%28abs:quantization+OR+abs:mobile+OR+abs:edge%29&sortBy=submittedDate&sortOrder=descending&max_results=30",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "248f2620-8f5a-4741-a6ae-de50088143e1",
+      "name": "Lire arXiv",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const xml = $input.first().json.data || '';\nconst entrees = xml.split('<entry>').slice(1);\nconst champ = (bloc, nom) => {\n  const m = bloc.match(new RegExp(`<${nom}[^>]*>([\\\\s\\\\S]*?)</${nom}>`));\n  return m ? m[1].replace(/\\s+/g, ' ').trim() : '';\n};\nreturn entrees.map(bloc => ({ json: {\n  source: 'arXiv',\n  type: 'article',\n  titre: champ(bloc, 'title'),\n  lien: champ(bloc, 'id').replace('http://', 'https://'),\n  date: champ(bloc, 'published').slice(0, 10),\n  resume: champ(bloc, 'summary').slice(0, 400),\n} }));"
+      },
+      "id": "7d975dc4-9f06-4ef4-b013-4f90b2017c2b",
+      "name": "Normaliser arXiv",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const organisations = ['litert-community', 'onnx-community'];\nreturn organisations.map(org => ({ json: {\n  url: `https://huggingface.co/api/models?author=${org}&sort=lastModified&direction=-1&limit=30`,\n} }));"
+      },
+      "id": "b0180d75-f43f-42c4-bab1-41bf23eb508a",
+      "name": "Organisations Hugging Face",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ee7de623-c708-4849-b124-cb0444e8d52f",
+      "name": "Lire Hugging Face",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const modeles = $input.all().flatMap(i => Array.isArray(i.json) ? i.json : [i.json]);\nreturn modeles\n  .filter(m => m.id)\n  .map(m => ({ json: {\n    source: 'Hugging Face Hub',\n    type: 'modèle',\n    titre: m.id,\n    lien: `https://huggingface.co/${m.id}`,\n    date: (m.lastModified || m.createdAt || '').slice(0, 10),\n    resume: [m.pipeline_tag, m.library_name].filter(Boolean).join(', '),\n  } }));"
+      },
+      "id": "ad5e4e16-bb92-4d82-851a-be4324c91e03",
+      "name": "Normaliser Hugging Face",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "2eca2588-9b7b-4665-bc66-e4ac6165930f",
+      "name": "Rassembler les sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        976,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e29351eb-001b-4a5a-9b44-6083fcccfc49",
+              "leftValue": "={{ $json.date }}",
+              "rightValue": "={{ $now.minus({ days: 7 }).toISODate() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "afterOrEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8d4d919a-b1e2-4f13-a658-b50f619a9b5c",
+      "name": "Garder les 7 derniers jours",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.lien }}",
+        "options": {}
+      },
+      "id": "677bfe43-6942-494a-8fe0-61bb3668c5f4",
+      "name": "Écarter les éléments déjà vus",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "=Source : {{ $json.source }}\nTitre : {{ $json.titre }}\nRésumé : {{ $json.resume }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "urgent",
+              "description": "Uniquement une nouvelle version majeure ou un changement cassant (breaking change, API supprimée) de LiteRT, ONNX Runtime, llama.cpp ou ExecuTorch. Un nouveau modèle, un article, un build quotidien ou une version mineure ne sont jamais urgents."
+            },
+            {
+              "category": "a_lire",
+              "description": "Nouveau modèle publié dans un format mobile (LiteRT, ONNX, GGUF, int4, int8), article sur l'inférence embarquée ou la quantification, version mineure ou build d'un moteur suivi : à évaluer plus tard, sans décision cette semaine."
+            },
+            {
+              "category": "hors_sujet",
+              "description": "Inférence sur serveur ou GPU de datacenter, modèle de plus de 7 milliards de paramètres, entraînement à grande échelle, fonctionnalité réservée à iOS, robotique ou véhicules, ou tout ce qui ne concerne pas l'IA embarquée sur téléphone."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fea8dbf0-2a1c-4594-85fa-c63f567ab9ae",
+      "name": "Classer avec l'IA",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1664,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e636a5c-0a10-46ac-bb04-5e2c83128963",
+              "name": "categorie_ia",
+              "value": "urgent",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e26db677-f437-4e75-9c59-908575cf3d6e",
+      "name": "Marquer urgent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ff060c4-5a7d-4172-91b2-e047ddf4174a",
+              "name": "categorie_ia",
+              "value": "à lire",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f9986a5d-0776-4ff9-855b-6fbfc6fce5c9",
+      "name": "Marquer à lire",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0b881d6-13b3-4082-9008-5850a656485c",
+              "name": "categorie_ia",
+              "value": "hors sujet",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4cc4fe18-a763-4fbd-a9d4-ff036bf0222a",
+      "name": "Marquer hors sujet",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "7aa8f3e6-e7f9-41d2-baaa-4292b30fcaf5",
+      "name": "Rassembler les catégories",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "=items-{{ $now.toFormat('yyyy-MM-dd') }}.json"
+        }
+      },
+      "id": "2859dfd8-a4e3-409f-b9f0-0af78233b930",
+      "name": "Préparer le fichier du jour",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2384,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/veille/veille/items-{{ $now.toFormat('yyyy-MM-dd-HHmm') }}.json",
+        "options": {}
+      },
+      "id": "963fa9e6-c810-4de1-83f8-d81869a31531",
+      "name": "Écrire dans veille",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2608,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 5.5"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1600,
+        416
+      ],
+      "id": "83662207-ccb6-4376-a48c-5aa369a1e87f",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "GeHmwp6cgjlz0sUr",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "49221f68-3dd6-4f68-a68f-573ed743d1c1",
+      "name": "Chaque heure",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lancement manuel": {
+      "main": [
+        [
+          {
+            "node": "Liste des flux GitHub",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Lire arXiv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Organisations Hugging Face",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liste des flux GitHub": {
+      "main": [
+        [
+          {
+            "node": "Lire les releases GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les releases GitHub": {
+      "main": [
+        [
+          {
+            "node": "Normaliser GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire arXiv": {
+      "main": [
+        [
+          {
+            "node": "Normaliser arXiv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organisations Hugging Face": {
+      "main": [
+        [
+          {
+            "node": "Lire Hugging Face",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Hugging Face": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Hugging Face",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser GitHub": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser arXiv": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Normaliser Hugging Face": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Rassembler les sources": {
+      "main": [
+        [
+          {
+            "node": "Garder les 7 derniers jours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Garder les 7 derniers jours": {
+      "main": [
+        [
+          {
+            "node": "Écarter les éléments déjà vus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Écarter les éléments déjà vus": {
+      "main": [
+        [
+          {
+            "node": "Classer avec l'IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classer avec l'IA": {
+      "main": [
+        [
+          {
+            "node": "Marquer urgent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer à lire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer hors sujet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer urgent": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les catégories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer à lire": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les catégories",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Marquer hors sujet": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les catégories",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Rassembler les catégories": {
+      "main": [
+        [
+          {
+            "node": "Préparer le fichier du jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le fichier du jour": {
+      "main": [
+        [
+          {
+            "node": "Écrire dans veille",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classer avec l'IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque heure": {
+      "main": [
+        [
+          {
+            "node": "Liste des flux GitHub",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Lire arXiv",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Organisations Hugging Face",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7a756ff7-b599-4417-a0b2-4f36c673eaf0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "031a19bd2b2f31be2ad7c6c14474d3f8280538449085a684c3928d6b2a717e5b"
+  },
+  "nodeGroups": [],
+  "id": "aYa3ormhTeLCUTmw",
+  "tags": []
+}
