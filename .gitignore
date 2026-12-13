@@ -1,0 +1,10 @@
+.env
+*.env
+!.env.example
+credentials/
+*service-account*.json
+*-credentials.json
+.obsidian/workspace*
+.obsidian/cache
+.DS_Store
+Thumbs.db

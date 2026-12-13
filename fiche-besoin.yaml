@@ -1,0 +1,48 @@
+# fiche-besoin.yaml : veille IA frugale, inférence embarquée sur mobile d'entrée de gamme
+sujet: IA frugale sur téléphones d'entrée de gamme, hors connexion
+specialite: IABD
+
+destinataire: CTO et équipe mobile d'une startup qui développe des applications Android pour le marché africain
+decision: choisir, tester ou mettre à jour le moteur d'inférence embarqué et le modèle utilisés dans l'application
+contexte:
+  - connexion instable et données mobiles chères : l'inférence doit tourner hors ligne
+  - téléphones Android d'entrée de gamme : 2 à 4 Go de RAM, pas de GPU dédié
+  - taille de l'application limitée : le modèle doit tenir en quelques centaines de Mo
+
+perimetre:
+  moteurs: [LiteRT, ONNX Runtime, llama.cpp, ExecuTorch]
+  modeles: modèles de 3 milliards de paramètres ou moins, quantifiés (int4, int8, GGUF)
+  mots_cles:
+    - on-device
+    - edge AI
+    - mobile
+    - Android
+    - quantization
+    - int4
+    - int8
+    - GGUF
+    - small language model
+    - distillation
+    - pruning
+    - NPU
+    - offline
+    - low-resource
+  exclusions:
+    - inférence sur serveur ou GPU de datacenter
+    - modèles de plus de 7 milliards de paramètres
+    - entraînement à grande échelle
+    - fonctionnalités réservées à iOS
+    - annonces sans code, sans poids publiés ou sans article
+
+sources:
+  - GitHub Releases de llama.cpp, LiteRT, ONNX Runtime, ExecuTorch (flux Atom, quotidien)
+  - arXiv (API, requête on-device / quantization / edge, quotidien)
+  - Hugging Face Hub (API, organisations litert-community et onnx-community, quotidien)
+  - voir sources.md pour la carte complète
+
+frequence: collecte quotidienne ; alerte immédiate si version majeure ou changement cassant d'un moteur suivi
+livrable:
+  alerte: message Telegram pour chaque élément urgent
+  brief: brief hebdomadaire le lundi, publié dans Notion et annoncé sur Telegram
+  radar: page Notion « Radar » (adopter, essayer, évaluer, attendre)
+revue: tous les trois mois avec le destinataire
