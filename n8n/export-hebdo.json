@@ -1,0 +1,191 @@
+{
+  "name": "Veille IA frugale : export du lundi",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e66afc00-a20c-4ff4-bab2-73eb0867d193",
+      "name": "Lancement manuel",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "4af75d0b-5a09-47d2-86cf-fec3e54eae87",
+      "name": "Chaque lundi à 8 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw",
+          "mode": "list",
+          "cachedResultName": "Registre veille IA frugale",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "registre",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c99f7ed0-eb4c-4437-b96f-f4ef978621a7",
+      "name": "Lire le registre",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        96
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleApi": {
+          "id": "PsGFuZyqYiJ60wnQ",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const limite = $now.minus({ days: 7 }).toISODate();\nreturn $input.all()\n  .map(i => i.json)\n  .filter(l => String(l.decision).trim() === 'retenu' && String(l.date) >= limite)\n  .map(l => ({ json: {\n    date: String(l.date),\n    source: l.source,\n    titre: l.titre,\n    lien: l.lien,\n    categorie_ia: l.categorie_ia,\n    score: Number(l.score),\n    commentaire: l.commentaire || '',\n  } }));"
+      },
+      "id": "567ebf2b-a787-496f-b4cf-c3ff1a001460",
+      "name": "Garder les retenus de la semaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "=semaine-{{ $now.startOf('week').toFormat('yyyy-MM-dd') }}.json"
+        }
+      },
+      "id": "ea88cd89-512f-460a-a46c-d2a10d5d40bb",
+      "name": "Préparer le fichier de la semaine",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/veille/veille/semaine-{{ $now.startOf('week').toFormat('yyyy-MM-dd') }}.json",
+        "options": {}
+      },
+      "id": "b006882f-710a-4a32-a2f5-46a717dcbee3",
+      "name": "Écrire dans veille",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        976,
+        96
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lancement manuel": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque lundi à 8 h": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le registre": {
+      "main": [
+        [
+          {
+            "node": "Garder les retenus de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Garder les retenus de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Préparer le fichier de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le fichier de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Écrire dans veille",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "69f53bd3-f70c-47dc-83e1-e0b7ff0282f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "031a19bd2b2f31be2ad7c6c14474d3f8280538449085a684c3928d6b2a717e5b"
+  },
+  "nodeGroups": [],
+  "id": "hNBbEwh4059UR7ic",
+  "tags": []
+}
