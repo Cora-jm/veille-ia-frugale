@@ -37,7 +37,10 @@
       "position": [
         496,
         0
-      ]
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -70,7 +73,10 @@
       "position": [
         496,
         208
-      ]
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -116,7 +122,10 @@
       "position": [
         496,
         400
-      ]
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -387,6 +396,128 @@
         0,
         304
       ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw",
+          "mode": "list",
+          "cachedResultName": "Registre veille IA frugale",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "registre",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "source": "={{ $json.source }}",
+            "titre": "={{ $json.titre }}",
+            "lien": "={{ $json.lien }}",
+            "categorie_ia": "={{ $json.categorie_ia }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titre",
+              "displayName": "titre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lien",
+              "displayName": "lien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categorie_ia",
+              "displayName": "categorie_ia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "commentaire",
+              "displayName": "commentaire",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2336,
+        480
+      ],
+      "id": "7f8a85e2-3280-4b53-930e-8d81b3022605",
+      "name": "AJouter au registre",
+      "credentials": {
+        "googleApi": {
+          "id": "PsGFuZyqYiJ60wnQ",
+          "name": "Google Service Account account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -598,6 +729,11 @@
             "node": "Préparer le fichier du jour",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "AJouter au registre",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -651,7 +787,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "7a756ff7-b599-4417-a0b2-4f36c673eaf0",
+  "versionId": "b3feacd2-5dfd-4297-93bb-023c84d9c2fd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "031a19bd2b2f31be2ad7c6c14474d3f8280538449085a684c3928d6b2a717e5b"
