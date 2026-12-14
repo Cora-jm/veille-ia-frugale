@@ -10,7 +10,7 @@ Les noms de la colonne « Nom » sont repris tels quels dans le champ `source` d
 | 1 | GitHub llama.cpp | Primaire | Atom | https://github.com/ggml-org/llama.cpp/releases.atom | Haute | Haute | Oui |
 | 2 | GitHub LiteRT | Primaire | Atom | https://github.com/google-ai-edge/LiteRT/releases.atom | Haute | Haute | Oui |
 | 3 | GitHub ONNX Runtime | Primaire | Atom | https://github.com/microsoft/onnxruntime/releases.atom | Haute | Haute | Oui |
-| 4 | GitHub ExecuTorch | Primaire | Atom | https://github.com/pytorch/executorch/releases.atom | Haute | Haute | Oui |
+| 4 | PyPI ExecuTorch | Primaire | Atom | https://pypi.org/rss/project/executorch/releases.xml | Haute | Haute | Oui |
 | 5 | arXiv | Primaire | API (Atom) | `http://export.arxiv.org/api/query?search_query=abs:%22on-device%22+AND+(abs:quantization+OR+abs:mobile+OR+abs:edge)&sortBy=submittedDate&sortOrder=descending&max_results=50` | Moyenne (préprints non relus) | Haute | Oui |
 | 6 | Hugging Face Hub | Primaire | API JSON | `https://huggingface.co/api/models?author=litert-community&sort=lastModified&direction=-1&limit=30` (idem avec `onnx-community`) | Haute | Haute | Oui |
 | 7 | Hugging Face Daily Papers | Secondaire | API JSON | https://huggingface.co/api/daily_papers | Moyenne | Moyenne | Non (lecture manuelle) |
