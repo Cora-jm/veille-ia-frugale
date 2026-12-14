@@ -1,0 +1,214 @@
+{
+  "name": "Veille IA frugale indicateurs",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        -160
+      ],
+      "id": "9fc66196-8595-4b5c-9064-a9b1e2987e12",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        48
+      ],
+      "id": "bd17ce33-2004-44a0-8b11-a273a219d68b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "registre",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        144,
+        -48
+      ],
+      "id": "31290bb1-fc97-49bf-84b7-d84c6eddd8e4",
+      "name": "Lire le registre",
+      "credentials": {
+        "googleApi": {
+          "id": "8Bguy7LH5VVbYde0",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lignes = $input.all().map(i => i.json).filter(l => l.lien);\nconst qualifiees = lignes.filter(l => l.decision === 'retenu' || l.decision === 'écarté');\nconst retenues = qualifiees.filter(l => l.decision === 'retenu');\nconst accords = qualifiees.filter(l => (l.categorie_ia === 'hors sujet') === (l.decision === 'écarté')).length;\nconst pourcent = (a, b) => (b ? (Math.round(1000 * a / b) / 10).toString().replace('.', ',') + ' %' : '-');\nconst sources = [...new Set(lignes.map(l => l.source))].sort();\nconst maj = $now.toFormat('yyyy-MM-dd HH:mm');\nconst resultats = [\n  ['Éléments collectés', lignes.length],\n  ['Éléments qualifiés', qualifiees.length],\n  ['Part retenue', pourcent(retenues.length, qualifiees.length)],\n  ['Accord IA / humain', pourcent(accords, qualifiees.length)],\n  ...sources.map(s => [`Collectés : ${s}`, lignes.filter(l => l.source === s).length]),\n  ...sources.map(s => [`Retenus : ${s}`, retenues.filter(l => l.source === s).length]),\n];\nreturn resultats.map(([indicateur, valeur]) => ({ json: { indicateur, valeur: String(valeur), maj } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -48
+      ],
+      "id": "681b89c4-29b9-4777-badc-4b27bfc638ef",
+      "name": "Calculer les indicateurs"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1OT29aC_oWnH7HKwU14YsHGNc9KBk9zSUtUPNOf9cwZw/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "indicateurs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "indicateur": "={{ $json.indicateur }}",
+            "valeur": "={{ $json.valeur }}",
+            "maj": "={{ $json.maj }}"
+          },
+          "matchingColumns": [
+            "indicateur"
+          ],
+          "schema": [
+            {
+              "id": "indicateur",
+              "displayName": "indicateur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "valeur",
+              "displayName": "valeur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "maj",
+              "displayName": "maj",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        -48
+      ],
+      "id": "ca15a9ba-7340-4cad-997f-2683840b5d0e",
+      "name": "Ecrire les indicateurs",
+      "credentials": {
+        "googleApi": {
+          "id": "8Bguy7LH5VVbYde0",
+          "name": "Google Service Account account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le registre": {
+      "main": [
+        [
+          {
+            "node": "Calculer les indicateurs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer les indicateurs": {
+      "main": [
+        [
+          {
+            "node": "Ecrire les indicateurs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1a039718-2bda-4f38-8e50-8d9500ae5774",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "703ca3dbffb16618b075d4f5e1d13ea42e84e6ce3646a88f1dc7da63a79e624c"
+  },
+  "nodeGroups": [],
+  "id": "M4GvxpasL4gptkU9",
+  "tags": []
+}
