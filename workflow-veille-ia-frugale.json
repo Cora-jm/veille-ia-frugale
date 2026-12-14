@@ -1,0 +1,184 @@
+{
+  "name": "Veille IA frugale",
+  "nodes": [
+    {
+      "parameters": {
+        "fileSelector": "/home/node/veille/valides/test.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a493223b-4e17-45aa-bf7e-d31f3588943c",
+      "name": "Lire le brief"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7588c087-3f57-4457-b2cf-9209c0a9006c",
+      "name": "Extraire le texte"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "4313a77a-567f-807b-8ec9-000bb9c9bff0",
+          "mode": "list",
+          "cachedResultName": "Briefs",
+          "cachedResultUrl": "https://app.notion.com/p/4313a77a567f80089467e36fc043a7c8"
+        },
+        "title": "={{ $('Lire le brief').item.json.fileName ? $('Lire le brief').item.json.fileName.replace('.md','') : 'test' }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "lien vers le fichier dans GitHub|url",
+              "urlValue": "=https://github.com/Cora-jm/veille-ia-frugale/blob/main/valides/{{ $('Lire le brief').item.json.fileName || 'test.md' }}"
+            },
+            {
+              "key": "nombre d'urgents|number",
+              "numberValue": "={{ Number((($json.data.split('## Urgent')[1] || '').split('##')[0].match(/^- /gm) || []).length) }}"
+            },
+            {
+              "key": "semaine|date",
+              "date": "={{ $now.startOf('week').toISODate() }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "richText": "={{ $json.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f69e90f8-c380-45eb-a8f6-c50c44634fa9",
+      "name": "Créer la page du brief",
+      "credentials": {
+        "notionApi": {
+          "id": "qvNtZgTVF1ywgjt1",
+          "name": "Notion n8n-veille"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=Nouveau brief publié : {{ $('Lire le brief').item.json.fileName || 'test.md' }} — Urgents : {{ $json.property_nombre_d_urgents ?? 0 }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "e497aa1a-8a4b-4dab-af82-163164b12b3c",
+      "name": "Annoncer le brief publié",
+      "webhookId": "5ddd5614-1599-4a07-be25-4623ecd49a2b",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "Vs1nb7oRN1CJUr0a",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "/home/node/veille/valides",
+        "events": [
+          "add"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "023e0aa7-4f2b-401c-8f66-5771c274b557",
+      "name": "Nouveau brief validé"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lire le brief": {
+      "main": [
+        [
+          {
+            "node": "Extraire le texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire le texte": {
+      "main": [
+        [
+          {
+            "node": "Créer la page du brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la page du brief": {
+      "main": [
+        [
+          {
+            "node": "Annoncer le brief publié",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nouveau brief validé": {
+      "main": [
+        [
+          {
+            "node": "Lire le brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "41bed8e5-8071-4399-b5fa-6d494de73ae1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "25ed1fc372bfd0778c8ba615aa667228be504611240c732e26af46b582a9cde8"
+  },
+  "nodeGroups": [],
+  "id": "Nqt5RFYn09iPuh8g",
+  "tags": []
+}
