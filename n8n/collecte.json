@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {},
-      "id": "e05dac33-4e6f-45c0-9477-441b81acc966",
+      "id": "8c695f58-a123-4ed4-8483-10b93967f8c5",
       "name": "Lancement manuel",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -14,9 +14,9 @@
     },
     {
       "parameters": {
-        "jsCode": "const flux = [\n  { source: 'GitHub llama.cpp', url: 'https://github.com/ggml-org/llama.cpp/releases.atom' },\n  { source: 'GitHub LiteRT', url: 'https://github.com/google-ai-edge/LiteRT/releases.atom' },\n  { source: 'GitHub ONNX Runtime', url: 'https://github.com/microsoft/onnxruntime/releases.atom' },\n  { source: 'GitHub ExecuTorch', url: 'https://github.com/pytorch/executorch/releases.atom' },\n];\nreturn flux.map(f => ({ json: f }));"
+        "jsCode": "const flux = [\n  { source: 'GitHub llama.cpp', url: 'https://github.com/ggml-org/llama.cpp/releases.atom' },\n  { source: 'GitHub LiteRT', url: 'https://github.com/google-ai-edge/LiteRT/releases.atom' },\n  { source: 'GitHub ONNX Runtime', url: 'https://github.com/microsoft/onnxruntime/releases.atom' },\n  { source: 'PyPI ExecuTorch', url: 'https://pypi.org/rss/project/executorch/releases.xml' }\n];\nreturn flux.map(f => ({ json: f }));"
       },
-      "id": "b2ecf355-5d3d-473b-8f7e-f7d7532c29ba",
+      "id": "49c165da-fefc-458e-8f4a-554e1a47b8e1",
       "name": "Liste des flux GitHub",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -30,7 +30,7 @@
         "url": "={{ $json.url }}",
         "options": {}
       },
-      "id": "36a7d3af-b757-4520-8ef6-f5b86b3b30a2",
+      "id": "9b7fb9df-e28d-4156-8a92-26b1440061d2",
       "name": "Lire les releases GitHub",
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.1,
@@ -44,19 +44,6 @@
     },
     {
       "parameters": {
-        "jsCode": "const depots = {\n  'ggml-org/llama.cpp': 'GitHub llama.cpp',\n  'google-ai-edge/LiteRT': 'GitHub LiteRT',\n  'microsoft/onnxruntime': 'GitHub ONNX Runtime',\n  'pytorch/executorch': 'GitHub ExecuTorch',\n};\nconst elements = $input.all().map(i => {\n  const r = i.json;\n  const depot = (r.link || '').match(/github\\.com\\/([^/]+\\/[^/]+)\\//);\n  const source = depot ? (depots[depot[1]] || depot[1]) : 'GitHub';\n  const nomCourt = source.replace('GitHub ', '');\n  return {\n    source,\n    type: 'release',\n    titre: `${nomCourt} ${r.title}`,\n    lien: r.link,\n    date: (r.isoDate || '').slice(0, 10),\n    resume: (r.contentSnippet || '').replace(/\\s+/g, ' ').slice(0, 400),\n  };\n});\n\n// llama.cpp publie un build à chaque commit : on ne garde que le plus récent\nconst llama = elements.filter(e => e.source === 'GitHub llama.cpp').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1);\nconst autres = elements.filter(e => e.source !== 'GitHub llama.cpp');\nreturn [...llama, ...autres].map(e => ({ json: e }));"
-      },
-      "id": "6aff093a-a7a2-45a6-af52-334655c81121",
-      "name": "Normaliser GitHub",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        736,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "url": "https://export.arxiv.org/api/query?search_query=abs:%22on-device%22+AND+%28abs:quantization+OR+abs:mobile+OR+abs:edge%29&sortBy=submittedDate&sortOrder=descending&max_results=30",
         "options": {
           "response": {
@@ -66,7 +53,7 @@
           }
         }
       },
-      "id": "248f2620-8f5a-4741-a6ae-de50088143e1",
+      "id": "c5c04889-2c57-4ddd-acb5-2659fac26103",
       "name": "Lire arXiv",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -82,7 +69,7 @@
       "parameters": {
         "jsCode": "const xml = $input.first().json.data || '';\nconst entrees = xml.split('<entry>').slice(1);\nconst champ = (bloc, nom) => {\n  const m = bloc.match(new RegExp(`<${nom}[^>]*>([\\\\s\\\\S]*?)</${nom}>`));\n  return m ? m[1].replace(/\\s+/g, ' ').trim() : '';\n};\nreturn entrees.map(bloc => ({ json: {\n  source: 'arXiv',\n  type: 'article',\n  titre: champ(bloc, 'title'),\n  lien: champ(bloc, 'id').replace('http://', 'https://'),\n  date: champ(bloc, 'published').slice(0, 10),\n  resume: champ(bloc, 'summary').slice(0, 400),\n} }));"
       },
-      "id": "7d975dc4-9f06-4ef4-b013-4f90b2017c2b",
+      "id": "926e64c7-3660-47e6-8282-910df4083e29",
       "name": "Normaliser arXiv",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -95,7 +82,7 @@
       "parameters": {
         "jsCode": "const organisations = ['litert-community', 'onnx-community'];\nreturn organisations.map(org => ({ json: {\n  url: `https://huggingface.co/api/models?author=${org}&sort=lastModified&direction=-1&limit=30`,\n} }));"
       },
-      "id": "b0180d75-f43f-42c4-bab1-41bf23eb508a",
+      "id": "c244e3d0-2c8c-44cb-983a-8e4b1c341b8e",
       "name": "Organisations Hugging Face",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -115,7 +102,7 @@
           }
         }
       },
-      "id": "ee7de623-c708-4849-b124-cb0444e8d52f",
+      "id": "09165e1a-95af-4cb7-b252-b4f337dcc8da",
       "name": "Lire Hugging Face",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -131,7 +118,7 @@
       "parameters": {
         "jsCode": "const modeles = $input.all().flatMap(i => Array.isArray(i.json) ? i.json : [i.json]);\nreturn modeles\n  .filter(m => m.id)\n  .map(m => ({ json: {\n    source: 'Hugging Face Hub',\n    type: 'modèle',\n    titre: m.id,\n    lien: `https://huggingface.co/${m.id}`,\n    date: (m.lastModified || m.createdAt || '').slice(0, 10),\n    resume: [m.pipeline_tag, m.library_name].filter(Boolean).join(', '),\n  } }));"
       },
-      "id": "ad5e4e16-bb92-4d82-851a-be4324c91e03",
+      "id": "5d581fe6-87e1-45d8-a90a-38dcf901a761",
       "name": "Normaliser Hugging Face",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -144,7 +131,7 @@
       "parameters": {
         "numberInputs": 3
       },
-      "id": "2eca2588-9b7b-4665-bc66-e4ac6165930f",
+      "id": "4ffea862-ecd4-4657-a70e-4273dbe733c5",
       "name": "Rassembler les sources",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
@@ -178,7 +165,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "8d4d919a-b1e2-4f13-a658-b50f619a9b5c",
+      "id": "2d554799-aaa8-4562-b808-f2050fee7e23",
       "name": "Garder les 7 derniers jours",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
@@ -193,7 +180,7 @@
         "dedupeValue": "={{ $json.lien }}",
         "options": {}
       },
-      "id": "677bfe43-6942-494a-8fe0-61bb3668c5f4",
+      "id": "5019d373-48fe-4b79-b5cc-f1b6a108bf6a",
       "name": "Écarter les éléments déjà vus",
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
@@ -221,14 +208,16 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallback": "other"
+        }
       },
-      "id": "fea8dbf0-2a1c-4594-85fa-c63f567ab9ae",
+      "id": "4df288a1-9980-402f-ac23-4bff1a1c1261",
       "name": "Classer avec l'IA",
       "type": "@n8n/n8n-nodes-langchain.textClassifier",
       "typeVersion": 1.1,
       "position": [
-        1664,
+        1632,
         208
       ],
       "retryOnFail": true,
@@ -250,13 +239,13 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "e26db677-f437-4e75-9c59-908575cf3d6e",
+      "id": "4c1134ff-ae76-4173-9955-b75b58e6adef",
       "name": "Marquer urgent",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
         1920,
-        48
+        -16
       ]
     },
     {
@@ -274,13 +263,13 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "f9986a5d-0776-4ff9-855b-6fbfc6fce5c9",
+      "id": "3c7ba071-3e47-46c1-a60a-ba2f97cda207",
       "name": "Marquer à lire",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1920,
-        208
+        1936,
+        192
       ]
     },
     {
@@ -298,20 +287,20 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "4cc4fe18-a763-4fbd-a9d4-ff036bf0222a",
+      "id": "f8c627b5-0308-4147-bb5c-c62636feefa9",
       "name": "Marquer hors sujet",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1920,
+        1936,
         368
       ]
     },
     {
       "parameters": {
-        "numberInputs": 3
+        "numberInputs": 4
       },
-      "id": "7aa8f3e6-e7f9-41d2-baaa-4292b30fcaf5",
+      "id": "28f3c554-1ee7-4f3d-ad71-62247b0d84ab",
       "name": "Rassembler les catégories",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
@@ -327,7 +316,7 @@
           "fileName": "=items-{{ $now.toFormat('yyyy-MM-dd') }}.json"
         }
       },
-      "id": "2859dfd8-a4e3-409f-b9f0-0af78233b930",
+      "id": "7d05660b-78b3-4acd-9e46-fa261f0a7b14",
       "name": "Préparer le fichier du jour",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -342,7 +331,7 @@
         "fileName": "=/home/node/veille/veille/items-{{ $now.toFormat('yyyy-MM-dd-HHmm') }}.json",
         "options": {}
       },
-      "id": "963fa9e6-c810-4de1-83f8-d81869a31531",
+      "id": "c7aaa95e-8ad9-499e-b934-a2d9d351c778",
       "name": "Écrire dans veille",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -369,14 +358,8 @@
         1600,
         416
       ],
-      "id": "83662207-ccb6-4376-a48c-5aa369a1e87f",
-      "name": "Anthropic Chat Model",
-      "credentials": {
-        "anthropicApi": {
-          "id": "GeHmwp6cgjlz0sUr",
-          "name": "Anthropic account"
-        }
-      }
+      "id": "640cfe2e-5ca5-4869-9165-fb0c77c7f0aa",
+      "name": "Anthropic Chat Model"
     },
     {
       "parameters": {
@@ -388,7 +371,7 @@
           ]
         }
       },
-      "id": "49221f68-3dd6-4f68-a68f-573ed743d1c1",
+      "id": "d675d721-badb-4280-90ca-cc7b7a9aa87a",
       "name": "Chaque heure",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -510,14 +493,45 @@
         2336,
         480
       ],
-      "id": "7f8a85e2-3280-4b53-930e-8d81b3022605",
-      "name": "AJouter au registre",
-      "credentials": {
-        "googleApi": {
-          "id": "PsGFuZyqYiJ60wnQ",
-          "name": "Google Service Account account"
-        }
-      }
+      "id": "b5135e7c-77ca-427a-8a11-207eb3bf8a4c",
+      "name": "AJouter au registre"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sources = {\n  'github.com/ggml-org/llama.cpp': 'GitHub llama.cpp',\n  'github.com/google-ai-edge/LiteRT': 'GitHub LiteRT',\n  'github.com/microsoft/onnxruntime': 'GitHub ONNX Runtime',\n  'pypi.org/project/executorch': 'PyPI ExecuTorch',\n};\n\nconst sourceDe = lien => {\n  const cle = Object.keys(sources).find(c => lien.includes(c));\n  return cle ? sources[cle] : 'Autre';\n};\n\nconst elements = $input.all()\n  .map(i => i.json)\n  .filter(r => !(r.title || '').includes('ciflow/'))\n  .map(r => {\n    const source = sourceDe(r.link || '');\n    return {\n      source,\n      type: 'release',\n      titre: `${source.replace(/^(GitHub|PyPI) /, '')} ${r.title}`,\n      lien: r.link,\n      date: (r.isoDate || '').slice(0, 10),\n      resume: (r.contentSnippet || '').replace(/\\s+/g, ' ').slice(0, 400),\n    };\n  });\n\n// llama.cpp publie un build à chaque commit : on ne garde que le plus récent\nconst llama = elements.filter(e => e.source === 'GitHub llama.cpp').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1);\nconst autres = elements.filter(e => e.source !== 'GitHub llama.cpp');\n\nreturn [...llama, ...autres].map(e => ({ json: e }));"
+      },
+      "id": "70b67d20-41b3-4c4c-af65-78390add42f1",
+      "name": "Normaliser les releases",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01653ac8-8642-47d0-bd23-bf2fc79f3c73",
+              "name": "categorie_ia",
+              "value": "à vérifier",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1936,
+        560
+      ],
+      "id": "738004ad-2bb5-4eeb-aa9d-14ecc46b9d52",
+      "name": "Marquer à vérifier"
     }
   ],
   "pinData": {},
@@ -558,7 +572,7 @@
       "main": [
         [
           {
-            "node": "Normaliser GitHub",
+            "node": "Normaliser les releases",
             "type": "main",
             "index": 0
           }
@@ -592,17 +606,6 @@
         [
           {
             "node": "Normaliser Hugging Face",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normaliser GitHub": {
-      "main": [
-        [
-          {
-            "node": "Rassembler les sources",
             "type": "main",
             "index": 0
           }
@@ -669,6 +672,11 @@
         [
           {
             "node": "Marquer urgent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marquer à vérifier",
             "type": "main",
             "index": 0
           }
@@ -780,19 +788,40 @@
           }
         ]
       ]
+    },
+    "Normaliser les releases": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer à vérifier": {
+      "main": [
+        [
+          {
+            "node": "Rassembler les catégories",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "b3feacd2-5dfd-4297-93bb-023c84d9c2fd",
+  "versionId": "fc8854a0-d41d-4f9e-bffb-a4ef5967df9d",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "031a19bd2b2f31be2ad7c6c14474d3f8280538449085a684c3928d6b2a717e5b"
+    "instanceId": "d754c9415065a1521a7e57d125cf629f38e7a132825f63050ac53a331eb2a727"
   },
   "nodeGroups": [],
-  "id": "aYa3ormhTeLCUTmw",
+  "id": "q4iQT0LIxYuR4hxT",
   "tags": []
 }
